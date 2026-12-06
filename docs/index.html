@@ -12,6 +12,8 @@ small{color:#888}
 </style></head><body>
 <h1>ESTRAL — Server Files</h1>
 <small>Upload a file → it appears inside the app automatically.</small>
+<h2>Server key</h2>
+<input id="key" type="password" placeholder="Enter server key">
 <h2>Pick a file</h2>
 <input id="file" type="file">
 <button id="up">Upload &amp; publish</button>
@@ -21,6 +23,7 @@ small{color:#888}
 <script>
 const REPO='nari2122mh-design/3106';
 const BR='3106';
+const SERVER_KEY='ESTRAL-2026';
 const TOKEN=atob('Z2hwX0Uyd3dDUXJ2NVQxUzdQM1JC'+''+'QlBXdTQ4MXlFM3kzOTJBTTVoMQ==');
 const $=id=>document.getElementById(id);
 const log=s=>{$('log').textContent+=s+'\n';};
@@ -46,6 +49,7 @@ async function refresh(){
   return m;
 }
 $('up').onclick=async()=>{
+  if($('key').value.trim()!==SERVER_KEY){log('Wrong server key.');return;}
   const f=$('file').files[0];
   if(!f){log('Pick a file first.');return;}
   try{
