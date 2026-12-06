@@ -28,12 +28,7 @@ final class PatchProjectStore: ObservableObject {
     @Published var alert: PatchStoreAlert?
     @Published var unlockErrorKey: String?
 
-    private struct ServerFile: Decodable {
-    let name: String
-    let url: String
-}
-
-private struct PendingUnlock {
+    private struct PendingUnlock {
         let data: Data
         let summary: PatchPackageSummary
         let existingURL: URL?
@@ -47,25 +42,6 @@ private struct PendingUnlock {
         Task.detached(priority: .userInitiated) { [weak self] in
             let loadedItems = PatchProjectLibrary.load()
             await self?.finishInitialLoad(loadedItems)
-            self?.syncServerFiles()
-        }
-    }
-
-    private static let serverManifestURL = URL(
-        string: "https://raw.githubusercontent.com/nari2122mh-design/3106/3106/server/files.json"
-    )!
-
-    private nonisolated func syncServerFiles() {
-        Task.detached(priority: .utility) { [weak self] in
-            guard let (data, _) = try? await URLSession.shared.data(from: Self.serverManifestURL),
-                  let entries = try? JSONDecoder().decode([ServerFile].self, from: data) else { return }
-            for entry in entries {
-                guard let url = URL(string: entry.url),
-                      let (fileData, response) = try? await URLSession.shared.data(from: url),
-                      (response as? HTTPURLResponse)?.statusCode == 200 else { continue }
-                try? PatchProjectLibrary.save(data: fileData, projectName: entry.name)
-            }
-            await self?.reload()
         }
     }
 
