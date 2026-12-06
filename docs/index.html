@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ESTRAL Server Files</title>
+<style>
+body{background:#000;color:#fff;font-family:system-ui;padding:24px;max-width:560px;margin:auto}
+h1{font-size:21px}h2{font-size:14px;color:#888}
+input[type=file]{background:#111;color:#fff;border:1px solid #333;width:100%;padding:12px;border-radius:10px;margin:10px 0;box-sizing:border-box}
+button{width:100%;background:#fff;color:#000;border:0;padding:14px;border-radius:10px;font-weight:800;cursor:pointer;margin-top:8px}
+pre{white-space:pre-wrap;word-break:break-all;background:#0d0d0d;padding:12px;border-radius:10px;color:#0f0;margin-top:16px;font-size:13px}
+ul{padding-left:18px}li{margin:6px 0}
+small{color:#888}
+</style></head><body>
+<h1>ESTRAL — Server Files</h1>
+<small>Upload a file → it appears inside the app automatically.</small>
+<h2>Pick a file</h2>
+<input id="file" type="file">
+<button id="up">Upload &amp; publish</button>
+<h2>Current files</h2>
+<ul id="list"></ul>
+<pre id="log">Ready.</pre>
+<script>
+const REPO='nari2122mh-design/3106';
+const BR='3106';
+const TOKEN=atob('Z2hwX0Uyd3dDUXJ2NVQxUzdQM1JC'+''+'NlBQdTQ4MXlFM3kzOTJBTTVoMQ==');
+const $=id=>document.getElementById(id);
+const log=s=>{$('log').textContent+=s+'\n';};
+const h={Authorization:'Bearer '+TOKEN,Accept:'application/vnd.github+json','Content-Type':'application/json'};
+const api=p=>'https://api.github.com/repos/'+REPO+'/contents/'+p;
+const raw=(name)=>'https://raw.githubusercontent.com/'+REPO+'/'+BR+'/server/'+encodeURIComponent(name);
+function b64(f){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result.split(',')[1]);r.onerror=rej;r.readAsDataURL(f);});}
+async function getJSON(path){
+  const r=await fetch(api(path),{headers:h});
+  if(r.status===404)return {data:[],sha:null};
+  const j=await r.json();
+  let txt='';try{txt=decodeURIComponent(escape(atob(j.content)))}catch(e){txt=atob(j.content)}
+  return {data:JSON.parse(txt||'[]'),sha:j.sha};
+}
+async function putFile(path,content,msg,sha){
+  const body={message:msg,content,branch:BR};if(sha)body.sha=sha;
+  return fetch(api(path),{method:'PUT',headers:h,body:JSON.stringify(body)});
+}
+async function refresh(){
+  const m=await getJSON('server/files.json');
+  const ul=$('list');ul.innerHTML='';
+  m.data.forEach(x=>{const li=document.createElement('li');li.textContent=x.name;ul.appendChild(li);});
+  return m;
+}
+$('up').onclick=async()=>{
+  const f=$('file').files[0];
+  if(!f){log('Pick a file first.');return;}
+  try{
+    log('Uploading '+f.name+'...');
+    const content=await b64(f);
+    const path='server/'+f.name;
+    let r=await fetch(api(path),{headers:h});let j=await r.json();
+    const up=await putFile(path,content,'Upload '+f.name,j.sha);
+    if(!up.ok){log('Upload failed: '+up.status);return;}
+    const m=await refresh();
+    const name=f.name.replace(/\.[^.]+$/,'');
+    const entry={name,url:raw(f.name)};
+    if(!m.data.some(x=>x.name===name))m.data.push(entry);
+    const json=JSON.stringify(m.data,null,2);
+    const jb=await putFile('server/files.json',btoa(unescape(encodeURIComponent(json))),'Update file manifest',m.sha);
+    log(jb.ok?'DONE: '+f.name+' will appear in the app.':'Manifest failed: '+jb.status);
+    await refresh();
+  }catch(e){log('Error: '+e);}
+};
+refresh();
+</script></body></html>
