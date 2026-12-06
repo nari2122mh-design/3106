@@ -32,7 +32,7 @@ async function getJSON(path){
   const r=await fetch(api(path),{headers:h});
   if(r.status===404)return {data:[],sha:null};
   const j=await r.json();
-  let txt='';try{txt=decodeURIComponent(escape(atob(j.content)))}catch(e){txt=atob(j.content)}
+  let txt='';try{txt=decodeURIComponent(escape(atob(j.content.replace(/\s/g,''))))}catch(e){txt=atob(j.content)}
   return {data:JSON.parse(txt||'[]'),sha:j.sha};
 }
 async function putFile(path,content,msg,sha){
